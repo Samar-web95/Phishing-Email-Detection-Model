@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard AI - Phishing Email Detection Model</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="glow-container">
+        <div class="glow-sphere glow-1"></div>
+        <div class="glow-sphere glow-2"></div>
+    </div>
+
+    <header class="app-header">
+        <div class="container header-container">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg width="24" height="28" viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 0L2 4.5V12.5C2 19.3 6.3 25.5 12 28C17.7 25.5 22 19.3 22 12.5V4.5L12 0ZM12 14.8C10.6 14.8 9.5 13.7 9.5 12.3C9.5 10.9 10.6 9.8 12 9.8C13.4 9.8 14.5 10.9 14.5 12.3C14.5 13.7 13.4 14.8 12 14.8ZM13 16V22H11V16H13Z" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>PhishGuard<span>AI</span></h1>
+                    <p>Machine Learning Security Scanner</p>
+                </div>
+            </div>
+            <div class="action-area">
+                <button id="btn-retrain" class="btn btn-secondary">
+                    <i class="fa-solid fa-arrows-rotate"></i> Re-Train Model
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container app-content">
+        <!-- Top Stats Cards -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon icon-blue"><i class="fa-solid fa-bullseye"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-accuracy">-</h3>
+                    <p>Model Accuracy</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-green"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-precision">-</h3>
+                    <p>Precision</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-recall">-</h3>
+                    <p>Recall</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon icon-purple"><i class="fa-solid fa-database"></i></div>
+                <div class="stat-info">
+                    <h3 id="stat-dataset-size">-</h3>
+                    <p>Training Samples</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Dashboard Split Grid -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Side: Interactive Scanner Playground -->
+            <section class="grid-col main-scanner-col">
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-magnifying-glass-shield"></i> Scan Sandbox</h2>
+                        <p>Analyze email content in real time with our trained machine learning pipeline.</p>
+                    </div>
+                    <form id="scanner-form" class="scanner-form">
+                        <div class="form-group-row">
+                            <div class="form-group">
+                                <label for="email-sender">Sender Address</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-regular fa-envelope input-icon"></i>
+                                    <input type="text" id="email-sender" placeholder="e.g. security-alert@paypal-login-secure.xyz" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="email-subject">Subject Line</label>
+                                <div class="input-wrapper">
+                                    <i class="fa-solid fa-heading input-icon"></i>
+                                    <input type="text" id="email-subject" placeholder="e.g. URGENT: Verify your account activity" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="email-body">Email Body (Plain Text or HTML)</label>
+                            <textarea id="email-body" rows="8" placeholder="Paste the content of the email here..." required></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Classify Email
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Scanning Loader (Hidden by default) -->
+                    <div id="scan-loader" class="scanner-loader hidden">
+                        <div class="spinner"></div>
+                        <p>Extracting text and heuristic features...</p>
+                    </div>
+
+                    <!-- Scanning Result Dashboard (Hidden by default) -->
+                    <div id="scan-result" class="scan-result-panel hidden">
+                        <div class="result-divider"></div>
+                        <div class="result-header">
+                            <div class="result-badge-container">
+                                <span id="badge-classification" class="badge">Phishing</span>
+                            </div>
+                            <div class="probability-metric">
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-label">
+                                        <span>Phishing Probability</span>
+                                        <span id="probability-value">85.4%</span>
+                                    </div>
+                                    <div class="progress-track">
+                                        <div id="probability-bar" class="progress-fill fill-danger" style="width: 85.4%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="result-details">
+                            <h4>Analyzed Indicators</h4>
+                            <ul id="heuristics-list" class="reasons-list">
+                                <!-- Dynamically generated reason alerts -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Model Visuals & Confusion Matrix -->
+            <section class="grid-col model-visuals-col">
+                <!-- Confusion Matrix -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-table-cells-large"></i> Confusion Matrix</h2>
+                        <p>Performance evaluation matrix of predictions on the test set.</p>
+                    </div>
+                    <div class="confusion-matrix-container">
+                        <div class="matrix-grid">
+                            <!-- Column headers -->
+                            <div class="grid-empty"></div>
+                            <div class="column-header">Predicted Safe</div>
+                            <div class="column-header">Predicted Phishing</div>
+                            
+                            <!-- Row 1: Actual Safe -->
+                            <div class="row-header">Actual Safe</div>
+                            <div class="matrix-cell cell-tn">
+                                <span class="cell-label">True Negative (TN)</span>
+                                <span id="matrix-tn" class="cell-count">-</span>
+                                <span id="matrix-tn-pct" class="cell-pct">0%</span>
+                            </div>
+                            <div class="matrix-cell cell-fp">
+                                <span class="cell-label">False Positive (FP)</span>
+                                <span id="matrix-fp" class="cell-count">-</span>
+                                <span id="matrix-fp-pct" class="cell-pct">0%</span>
+                            </div>
+                            
+                            <!-- Row 2: Actual Phishing -->
+                            <div class="row-header">Actual Phishing</div>
+                            <div class="matrix-cell cell-fn">
+                                <span class="cell-label">False Negative (FN)</span>
+                                <span id="matrix-fn" class="cell-count">-</span>
+                                <span id="matrix-fn-pct" class="cell-pct">0%</span>
+                            </div>
+                            <div class="matrix-cell cell-tp">
+                                <span class="cell-label">True Positive (TP)</span>
+                                <span id="matrix-tp" class="cell-count">-</span>
+                                <span id="matrix-tp-pct" class="cell-pct">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature Importance Chart -->
+                <div class="card glass-card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-chart-bar"></i> Feature Importance</h2>
+                        <p>Top features driving the classifier's decisions (TF-IDF and Heuristics).</p>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="importanceChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Section: Dataset Explorer & Management -->
+        <section class="dataset-section">
+            <div class="card glass-card">
+                <div class="card-header flex-header">
+                    <div>
+                        <h2><i class="fa-solid fa-folder-open"></i> Dataset Management</h2>
+                        <p>Browse the training database, filter samples, or inject custom emails to improve accuracy.</p>
+                    </div>
+                    <div class="header-actions">
+                        <button id="btn-toggle-add-sample" class="btn btn-primary-outline">
+                            <i class="fa-solid fa-plus"></i> Inject New Sample
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Collapse Add Sample Form -->
+                <div id="add-sample-panel" class="add-sample-panel hidden">
+                    <div class="panel-inner">
+                        <h3>Inject New Labeled Sample</h3>
+                        <form id="add-sample-form">
+                            <div class="form-group-row">
+                                <div class="form-group">
+                                    <label for="new-sender">Sender Email</label>
+                                    <input type="text" id="new-sender" placeholder="e.g. boss@mycompany.com" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="new-subject">Subject</label>
+                                    <input type="text" id="new-subject" placeholder="e.g. Schedule review" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="new-label">Label Classification</label>
+                                    <select id="new-label" required>
+                                        <option value="0">Safe Email</option>
+                                        <option value="1">Phishing Email</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="new-body">Body</label>
+                                <textarea id="new-body" rows="4" placeholder="Enter standard email body content..." required></textarea>
+                            </div>
+                            <div class="panel-actions">
+                                <button type="button" id="btn-cancel-add" class="btn btn-secondary-outline">Cancel</button>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fa-solid fa-database"></i> Add to Dataset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Filters & Search -->
+                <div class="filters-row">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="dataset-search" placeholder="Search sender, subject, or body...">
+                    </div>
+                    <div class="filter-box">
+                        <label for="filter-label">Filter Label:</label>
+                        <select id="filter-label">
+                            <option value="all">All Samples</option>
+                            <option value="0">Safe Only</option>
+                            <option value="1">Phishing Only</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-responsive">
+                    <table class="dataset-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 25%">Sender</th>
+                                <th style="width: 25%">Subject</th>
+                                <th style="width: 40%">Body Snippet</th>
+                                <th style="width: 10%; text-align: center;">Label</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataset-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-row">
+                    <div class="pagination-info">
+                        Showing <span id="pagination-start">0</span> - <span id="pagination-end">0</span> of <span id="pagination-total">0</span> entries
+                    </div>
+                    <div class="pagination-controls">
+                        <button id="btn-prev-page" class="btn btn-page" disabled><i class="fa-solid fa-chevron-left"></i></button>
+                        <span id="current-page">1</span>
+                        <button id="btn-next-page" class="btn btn-page" disabled><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Educational Information accordion -->
+        <section class="educational-section">
+            <div class="card glass-card">
+                <div class="card-header">
+                    <h2><i class="fa-solid fa-graduation-cap"></i> Under the Hood: Phishing Heuristics & Machine Learning</h2>
+                </div>
+                <div class="education-grid">
+                    <div class="edu-block">
+                        <h4><i class="fa-solid fa-microchip"></i> Hybrid Model Architecture</h4>
+                        <p>Our detector combines traditional text-based NLP vectorization with structured heuristic checks. Standard models rely solely on text frequency, which can easily be bypassed by obfuscation. We concatenate the sparse text vector with high-value security features into a unified vector space, feeding it into a <strong>Random Forest Classifier</strong>.</p>
+                    </div>
+                    <div class="edu-block">
+                        <h4><i class="fa-solid fa-list-check"></i> Key Indicators Analyzed</h4>
+                        <ul>
+                            <li><strong>Sender Domain:</strong> Spotting mismatched subdomains or untrusted top-level domains (TLDs) like <code>.xyz</code>, <code>.cc</code>, or <code>.biz</code>.</li>
+                            <li><strong>IP-Based Links:</strong> Flagging raw IPs in hyperlinks (e.g. <code>192.168.1.1</code>), which bypasses DNS and hide registrar identity.</li>
+                            <li><strong>NLP Word Tokens:</strong> Scavenging for urgent vocabulary, threats, billing warnings, and lottery triggers.</li>
+                            <li><strong>Unencrypted Protocols:</strong> Checking if links use unencrypted <code>http://</code> instead of secure <code>https://</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>PhishGuard AI &copy; 2026. Made with Python, Scikit-learn, and Vanilla CSS.</p>
+    </footer>
+
+    <!-- Retraining Toast / Modal (Hidden by default) -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-content">
+            <div class="spinner spinner-large"></div>
+            <h3>Training Pipeline...</h3>
+            <p>Evaluating feature importance, computing confusion matrix, and optimizing splits.</p>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <span id="toast-message">Notification message</span>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
